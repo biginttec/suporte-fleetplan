@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [fleetplan]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'res/atendimento/**', '.github/workflows/fleetplan-atendimento-linux.yml']
 
 concurrency:
   group: suporte-fleetplan

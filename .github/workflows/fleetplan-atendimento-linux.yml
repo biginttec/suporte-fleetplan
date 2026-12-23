@@ -31,6 +31,9 @@ jobs:
     name: Linux 64 bits
     needs: [bridge]
     runs-on: ubuntu-22.04
+    defaults:
+      run:
+        shell: bash -o pipefail -c "bash -eo pipefail {0} 2>&1 | tee /tmp/passo.log"
     steps:
       - name: Liberar espaço
         run: sudo rm -rf /opt/ghc /usr/local/lib/android /usr/share/dotnet
@@ -40,11 +43,12 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+      # libunwind-dev explícito: a imagem traz o libunwind-14-dev, que conflita com o que o GStreamer pede.
       - name: Dependências
         run: |
           sudo apt-get update -y
           sudo apt-get install -y build-essential clang cmake curl git nasm ninja-build pkg-config unzip xz-utils \
-            libayatana-appindicator3-dev libasound2-dev libclang-dev llvm-dev libgstreamer1.0-dev \
+            libayatana-appindicator3-dev libasound2-dev libclang-dev llvm-dev libunwind-dev libgstreamer1.0-dev \
             libgstreamer-plugins-base1.0-dev libgtk-3-dev libpulse-dev libva-dev libxcb-randr0-dev \
             libxcb-shape0-dev libxcb-xfixes0-dev libxdo-dev libxfixes-dev libssl-dev libpam0g-dev
           sudo apt-get remove -y libopus-dev || true
@@ -116,3 +120,12 @@ jobs:
           name: Fleetplan-Atendimento-linux
           path: saida
           if-no-files-found: error
+
+      # O log completo exige login; o resumo do erro aparece na página da execução.
+      - name: Resumo do erro
+        if: failure()
+        shell: bash
+        run: |
+          mostrar() { local t; t="$(cat)"; [ -z "$t" ] || { t="${t//'%'/%25}"; t="${t//$'\r'/}"; echo "::error title=$1::${t//$'\n'/%0A}"; }; }
+          grep -aE -A6 '^(error|E:)|error:|Error:' /tmp/passo.log | head -c 3500 | mostrar "Erros" || true
+          tail -n 40 /tmp/passo.log | tail -c 3500 | mostrar "Fim do log"
