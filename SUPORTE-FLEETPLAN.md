@@ -11,7 +11,7 @@ completo da versão distribuída.
   só temporária; configurações de rede escondidas. Aplicado em `load_custom_client`
   (`src/common.rs`). Com outro nome, a atualização automática do RustDesk fica desligada.
 - Nome e ícones (`res/`, `flutter/assets/`, `flutter/windows/`, `libs/portable/Cargo.toml`).
-- `.github/workflows/suporte-fleetplan.yml`: compila só para Windows de 64 bits, à mão. As outras
+- `.github/workflows/suporte-fleetplan.yml`: compila só para Windows de 64 bits, a cada push ou à mão. As outras
   rotinas do projeto foram retiradas desta branch.
 
 ## Compilar
