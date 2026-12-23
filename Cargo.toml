@@ -27,6 +27,8 @@ use_rubato = ["rubato"]
 use_dasp = ["dasp"]
 flutter = ["flutter_rust_bridge"]
 default = ["use_dasp"]
+# Edição de quem atende (Fleetplan Atendimento): só conecta. Sem ela, é a do cliente.
+atendimento = []
 hwcodec = ["scrap/hwcodec"]
 vram = ["scrap/vram"]
 mediacodec = ["scrap/mediacodec"]

@@ -1,5 +1,8 @@
 //! Suporte Fleetplan: personalização embutida no programa.
 //!
+//! Duas edições: a do cliente (padrão), que só recebe conexão, e a de quem atende
+//! (feature `atendimento`), que só conecta.
+//!
 //! Usa os mesmos mapas que o `custom.txt` do gerador oficial preenche (ver
 //! `common::read_custom_client`), só que com valores fixos no código. Como o nome
 //! deixa de ser "RustDesk", `is_custom_client()` já desliga a atualização automática
@@ -8,20 +11,28 @@
 use hbb_common::config;
 
 /// Sem espaço: o RustDesk usa o nome em caminhos e comandos (validate_install_app_name).
+#[cfg(not(feature = "atendimento"))]
 const NOME: &str = "Suporte-Fleetplan";
+#[cfg(feature = "atendimento")]
+const NOME: &str = "Fleetplan-Atendimento";
 const SERVIDOR: &str = "suporte.fleetplan.com.br";
 /// Chave PÚBLICA do servidor (id_ed25519.pub). A secreta fica só na máquina.
 const CHAVE: &str = "2GXVsXVEKMICKEPQC6vliVNVxZ7rCl9dplLT+mknCVM=";
 
-/// Só recebe conexão, não instala, sem conta e sem agenda.
+#[cfg(not(feature = "atendimento"))]
+const SENTIDO: &str = "incoming";
+#[cfg(feature = "atendimento")]
+const SENTIDO: &str = "outgoing";
+
+/// Um sentido só, não instala, sem conta e sem agenda.
 const FIXAS: &[(&str, &str)] = &[
-    ("conn-type", "incoming"),
+    ("conn-type", SENTIDO),
     ("disable-installation", "Y"),
     ("disable-account", "Y"),
     ("disable-ab", "Y"),
 ];
 
-/// O cliente não altera. Senha só temporária: o acesso depende de ele informar na hora.
+/// Ninguém altera pela tela. Senha só temporária: o acesso depende de ele informar na hora.
 const TRAVADAS: &[(&str, &str)] = &[
     ("custom-rendezvous-server", SERVIDOR),
     ("key", CHAVE),

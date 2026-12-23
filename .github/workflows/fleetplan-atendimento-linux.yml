@@ -1,0 +1,118 @@
+name: Fleetplan Atendimento (Linux)
+
+# Compila a edição de quem atende (só conecta) para Linux de 64 bits. Roda a cada push na branch fleetplan ou em Run workflow.
+# Passos do flutter-build.yml da versão 1.5.5, sem o contêiner antigo: exige Ubuntu 22.04 ou mais novo.
+# Sem `drm`: ele só serve para ter a própria tela controlada.
+on:
+  workflow_dispatch:
+  push:
+    branches: [fleetplan]
+    paths-ignore: ['**.md']
+
+concurrency:
+  group: fleetplan-atendimento-linux
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.24.5"
+  RUST_VERSION: "1.75"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+
+jobs:
+  bridge:
+    uses: ./.github/workflows/bridge.yml
+    with:
+      use-cache: false
+
+  linux:
+    name: Linux 64 bits
+    needs: [bridge]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Liberar espaço
+        run: sudo rm -rf /opt/ghc /usr/local/lib/android /usr/share/dotnet
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Dependências
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y build-essential clang cmake curl git nasm ninja-build pkg-config unzip xz-utils \
+            libayatana-appindicator3-dev libasound2-dev libclang-dev llvm-dev libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev libgtk-3-dev libpulse-dev libva-dev libxcb-randr0-dev \
+            libxcb-shape0-dev libxcb-xfixes0-dev libxdo-dev libxfixes-dev libssl-dev libpam0g-dev
+          sudo apt-get remove -y libopus-dev || true
+
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: x86_64-unknown-linux-gnu
+          components: "rustfmt"
+
+      - name: Só a biblioteca dinâmica
+        run: |
+          sed -i 's/\["cdylib", "staticlib", "rlib"\]/["cdylib"]/' Cargo.toml
+          grep -q 'crate-type = \["cdylib"\]' Cargo.toml
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+
+      - uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: /opt/artifacts/vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+
+      - name: Bibliotecas do vcpkg
+        env:
+          VCPKG_BINARY_SOURCES: clear
+        run: |
+          if ! "$VCPKG_ROOT/vcpkg" install --triplet x64-linux --x-install-root="$VCPKG_ROOT/installed"; then
+            find "$VCPKG_ROOT/" -name "*.log" | while read -r l; do echo "== $l"; tail -n 60 "$l"; done
+            exit 1
+          fi
+
+      - name: Compilar o núcleo
+        run: cargo build --locked --lib --release --features hwcodec,flutter,unix-file-copy-paste,atendimento
+
+      - uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with:
+          channel: "stable"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: x64
+
+      - name: Compilar a interface
+        run: |
+          raiz="$(dirname "$(dirname "$(which flutter)")")"
+          git -C "$raiz" apply "$GITHUB_WORKSPACE/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff"
+          cd flutter
+          flutter pub get --enforce-lockfile
+          flutter build linux --release
+
+      - name: Montar e conferir o pacote
+        run: |
+          p=Fleetplan-Atendimento
+          mkdir -p "$p" saida
+          cp -r flutter/build/linux/x64/release/bundle "$p/programa"
+          cp res/atendimento/instalar.sh "$p/"
+          cp 'res/128x128@2x.png' "$p/icone.png"
+          cp LICENCE "$p/"
+          test -x "$p/programa/fleetplan-atendimento"
+          grep -qa 'Fleetplan-Atendimento' "$p/programa/lib/librustdesk.so"
+          if ldd "$p/programa/lib/librustdesk.so" | grep 'not found'; then exit 1; fi
+          tar czf saida/Fleetplan-Atendimento-linux.tar.gz "$p"
+          cd saida && sha256sum *.tar.gz | tee SHA256.txt && ls -l
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Fleetplan-Atendimento-linux
+          path: saida
+          if-no-files-found: error

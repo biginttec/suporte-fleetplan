@@ -14,6 +14,9 @@ completo da versão distribuída.
 - `.github/workflows/suporte-fleetplan.yml`: compila só para Windows de 64 bits, a cada push ou à mão. As outras
   rotinas do projeto foram retiradas desta branch.
 
+- Edição **Fleetplan Atendimento** (feature `atendimento`), para a equipe da Fleetplan: só conecta,
+  com nome, configuração e ícone próprios. Linux de 64 bits, `.github/workflows/fleetplan-atendimento-linux.yml`.
+
 ## Compilar
 
 Actions › Suporte Fleetplan (Windows) › Run workflow, na branch `fleetplan`. O programa sai em
