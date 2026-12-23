@@ -5,6 +5,12 @@ name: Suporte Fleetplan (Windows)
 # O programa fica em Artifacts, no fim da execução. Ainda SEM assinatura digital.
 on:
   workflow_dispatch:
+    inputs:
+      ambiente:
+        description: "FleetPlan que confere o código de atendimento"
+        type: choice
+        default: dev
+        options: [dev, producao]
   push:
     branches: [fleetplan]
     paths-ignore: ['**.md', 'res/atendimento/**', '.github/workflows/fleetplan-atendimento-linux.yml']
@@ -22,6 +28,9 @@ env:
   SCITER_RUST_VERSION: "1.75"
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   VERSION: "1.5.5"
+  # Push gera a versão de TESTE. A dos clientes sai por Run workflow, com "producao".
+  AMBIENTE: ${{ inputs.ambiente || 'dev' }}
+  FLEETPLAN_API: ${{ inputs.ambiente == 'producao' && 'https://app.fleetplan.com.br' || 'https://dev.fleetplan.com.br' }}
 
 jobs:
   bridge:
@@ -257,6 +266,6 @@ jobs:
       - name: Guardar o programa
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Suporte-Fleetplan-windows
+          name: Suporte-Fleetplan-windows-${{ env.AMBIENTE }}
           path: SignOutput
           if-no-files-found: error

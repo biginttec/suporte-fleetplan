@@ -2755,6 +2755,12 @@ pub fn main_get_printer_names() -> SyncReturn<String> {
 }
 
 pub fn main_get_common(key: String) -> String {
+    if key == "fleetplan-exige-codigo" {
+        return if crate::fleetplan::exige_codigo() { "Y" } else { "N" }.to_owned();
+    }
+    if key == "fleetplan-bloqueado" {
+        return if crate::fleetplan::bloqueado() { "Y" } else { "N" }.to_owned();
+    }
     if key == "is-printer-installed" {
         #[cfg(target_os = "windows")]
         {
@@ -2870,6 +2876,16 @@ fn verified_update_artifact_for_release_page_url(
 }
 
 pub fn main_set_common(_key: String, _value: String) {
+    if _key == "fleetplan-liberar" {
+        std::thread::spawn(move || {
+            let evento = serde_json::json!({
+                "name": "fleetplan-liberar",
+                "resultado": crate::fleetplan::liberar(_value),
+            });
+            let _res = flutter::push_global_event(flutter::APP_TYPE_MAIN, evento.to_string());
+        });
+        return;
+    }
     #[cfg(target_os = "windows")]
     if _key == "install-printer" && crate::platform::is_win_10_or_greater() {
         std::thread::spawn(move || {

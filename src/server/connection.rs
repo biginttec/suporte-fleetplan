@@ -1600,6 +1600,10 @@ impl Connection<'_> {
 
     async fn on_open(&mut self, addr: SocketAddr) -> bool {
         log::debug!("#{} Connection opened from {}.", self.inner.id, addr);
+        if crate::fleetplan::bloqueado() {
+            self.send_login_error(crate::fleetplan::AVISO_BLOQUEADO).await;
+            return false;
+        }
         if !self.check_whitelist(&addr).await {
             return false;
         }

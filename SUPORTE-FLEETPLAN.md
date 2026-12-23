@@ -23,3 +23,14 @@ Actions › Suporte Fleetplan (Windows) › Run workflow, na branch `fleetplan`.
 Artifacts. Ainda sem assinatura digital.
 
 Nunca colocar aqui senha, certificado ou a chave secreta do servidor.
+
+## Código de atendimento
+
+A edição do cliente abre travada: mostra o ID e a senha, e aceita conexão, só depois que o
+usuário digita o código da tela de Suporte do FleetPlan. O código vale 15 minutos e um uso;
+quem confere é o FleetPlan (`POST /api/suporte/liberar`). A liberação fica na memória do
+programa: fechou, pede outro código. A trava está em `src/fleetplan.rs` (`bloqueado`) e em
+`src/server/connection.rs` (`on_open`); a tela, em `flutter/lib/fleetplan.dart`.
+
+O push gera a versão de **teste**, que fala com o ambiente de desenvolvimento. A dos clientes
+sai em Actions › Suporte Fleetplan (Windows) › Run workflow, escolhendo `producao`.

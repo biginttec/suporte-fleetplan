@@ -834,5 +834,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Enable Unicode input", "Habilitar entrada Unicode"),
         ("unicode-input-tip", "Captura texto Unicode enviado por ferramentas como o KeePassXC Auto-Type. Requer a fonte de entrada 1."),
         ("Remote terminal access requires an active desktop session", "O acesso remoto ao terminal requer uma sessão ativa da área de trabalho"),
+        ("Código de atendimento", "Código de atendimento"),
+        ("Código confirmado", "Código confirmado"),
+        ("Confirmar código", "Confirmar código"),
+        ("Está no FleetPlan, no menu Suporte.", "Está no FleetPlan, no menu Suporte."),
+        ("Aguardando o código", "Aguardando o código"),
+        ("Digite os 6 números do código.", "Digite os 6 números do código."),
+        ("Código inválido ou vencido. Confira na tela de Suporte.", "Código inválido ou vencido. Confira na tela de Suporte."),
+        ("Muitas tentativas. Aguarde alguns minutos.", "Muitas tentativas. Aguarde alguns minutos."),
+        ("Não foi possível falar com o FleetPlan. Confira a internet e tente de novo.", "Não foi possível falar com o FleetPlan. Confira a internet e tente de novo."),
     ].iter().cloned().collect();
 }

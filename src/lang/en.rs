@@ -296,5 +296,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("wayland-drm-tip", "For unattended access on Wayland, try DRM screen capture, or use X11 if it does not work."),
         ("login-wayland-drm-tip", "To access the Wayland login screen, try DRM screen capture or switch it to X11."),
         ("unicode-input-tip", "Capture Unicode text sent by tools such as KeePassXC Auto-Type. Requires input source 1."),
+        ("Código de atendimento", "Support code"),
+        ("Código confirmado", "Code confirmed"),
+        ("Confirmar código", "Confirm code"),
+        ("Está no FleetPlan, no menu Suporte.", "Find it in FleetPlan, in the Support menu."),
+        ("Aguardando o código", "Waiting for the code"),
+        ("Digite os 6 números do código.", "Enter the 6 digits of the code."),
+        ("Código inválido ou vencido. Confira na tela de Suporte.", "Invalid or expired code. Check the Support screen."),
+        ("Muitas tentativas. Aguarde alguns minutos.", "Too many attempts. Wait a few minutes."),
+        ("Não foi possível falar com o FleetPlan. Confira a internet e tente de novo.", "Could not reach FleetPlan. Check the internet and try again."),
     ].iter().cloned().collect();
 }

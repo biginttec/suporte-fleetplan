@@ -23,6 +23,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
+import '../../fleetplan.dart';
 import '../widgets/button.dart';
 
 class DesktopHomePage extends StatefulWidget {
@@ -90,8 +91,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         child: loadLogo(),
       ),
       buildTip(context),
-      if (!isOutgoingOnly) buildIDBoard(context),
-      if (!isOutgoingOnly) buildPasswordBoard(context),
+      if (!isOutgoingOnly) Obx(() => buildIDBoard(context, fleetplanBloqueado())),
+      if (!isOutgoingOnly)
+        Obx(() => buildPasswordBoard(context, fleetplanBloqueado())),
+      if (!isOutgoingOnly) CodigoAtendimento(aoMudar: _updateWindowSize),
       FutureBuilder<Widget>(
         future: Future.value(
             Obx(() => buildHelpCards(stateGlobal.updateUrl.value))),
@@ -185,7 +188,12 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     );
   }
 
-  buildIDBoard(BuildContext context) {
+  Widget _textoOculto(String texto, double tamanho) => Align(
+        alignment: Alignment.centerLeft,
+        child: Text(texto, style: TextStyle(fontSize: tamanho, color: Colors.grey)),
+      );
+
+  Widget buildIDBoard(BuildContext context, bool bloqueado) {
     final model = gFFI.serverModel;
     return Container(
       margin: const EdgeInsets.only(left: 20, right: 11),
@@ -225,7 +233,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     ),
                   ),
                   Flexible(
-                    child: GestureDetector(
+                    child: bloqueado ? _textoOculto('••• ••• •••', 20) : GestureDetector(
                       onDoubleTap: () {
                         Clipboard.setData(
                             ClipboardData(text: model.serverId.text));
@@ -278,17 +286,18 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     );
   }
 
-  buildPasswordBoard(BuildContext context) {
+  Widget buildPasswordBoard(BuildContext context, bool bloqueado) {
     return ChangeNotifierProvider.value(
         value: gFFI.serverModel,
         child: Consumer<ServerModel>(
           builder: (context, model, child) {
-            return buildPasswordBoard2(context, model);
+            return buildPasswordBoard2(context, model, bloqueado);
           },
         ));
   }
 
-  buildPasswordBoard2(BuildContext context, ServerModel model) {
+  buildPasswordBoard2(
+      BuildContext context, ServerModel model, bool bloqueado) {
     RxBool refreshHover = false.obs;
     RxBool editHover = false.obs;
     final textColor = Theme.of(context).textTheme.titleLarge?.color;
@@ -320,7 +329,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   Row(
                     children: [
                       Expanded(
-                        child: GestureDetector(
+                        child: bloqueado ? _textoOculto('••••••', 16).marginOnly(top: 8) : GestureDetector(
                           onDoubleTap: () {
                             if (showOneTime) {
                               Clipboard.setData(
@@ -340,7 +349,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                           ).workaroundFreezeLinuxMint(),
                         ),
                       ),
-                      if (showOneTime)
+                      if (showOneTime && !bloqueado)
                         AnimatedRotationWidget(
                           onPressed: () => bind.mainUpdateTemporaryPassword(),
                           child: Tooltip(
