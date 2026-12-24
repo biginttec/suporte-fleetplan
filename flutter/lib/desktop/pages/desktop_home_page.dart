@@ -94,7 +94,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       if (!isOutgoingOnly) Obx(() => buildIDBoard(context, fleetplanBloqueado())),
       if (!isOutgoingOnly)
         Obx(() => buildPasswordBoard(context, fleetplanBloqueado())),
-      if (!isOutgoingOnly) CodigoAtendimento(aoMudar: _updateWindowSize),
+      if (fleetplanExigeCodigo) CodigoAtendimento(aoMudar: _updateWindowSize),
       FutureBuilder<Widget>(
         future: Future.value(
             Obx(() => buildHelpCards(stateGlobal.updateUrl.value))),

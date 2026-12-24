@@ -1,7 +1,8 @@
 //! Suporte Fleetplan: personalização embutida no programa.
 //!
-//! Duas edições: a do cliente (padrão), que só recebe conexão, e a de quem atende
-//! (feature `atendimento`), que só conecta.
+//! Três edições: a do cliente (padrão), que só recebe conexão; a de quem atende
+//! (feature `atendimento`), que só conecta; e a dos técnicos (feature `tecnico`), que
+//! atende clientes e também recebe conexão, sem código de atendimento.
 //!
 //! Usa os mesmos mapas que o `custom.txt` do gerador oficial preenche (ver
 //! `common::read_custom_client`), só que com valores fixos no código. Como o nome
@@ -11,20 +12,29 @@
 use hbb_common::{config, log, tokio};
 
 /// Sem espaço: o RustDesk usa o nome em caminhos e comandos (validate_install_app_name).
-#[cfg(not(feature = "atendimento"))]
+#[cfg(not(any(feature = "atendimento", feature = "tecnico")))]
 const NOME: &str = "Suporte-Fleetplan";
 #[cfg(feature = "atendimento")]
 const NOME: &str = "Fleetplan-Atendimento";
+#[cfg(feature = "tecnico")]
+const NOME: &str = "Fleetplan-Tecnico";
+
+#[cfg(all(feature = "atendimento", feature = "tecnico"))]
+compile_error!("Escolha uma edição só: atendimento ou tecnico.");
+
 const SERVIDOR: &str = "suporte.fleetplan.com.br";
 /// Chave PÚBLICA do servidor (id_ed25519.pub). A secreta fica só na máquina.
 const CHAVE: &str = "2GXVsXVEKMICKEPQC6vliVNVxZ7rCl9dplLT+mknCVM=";
 
-#[cfg(not(feature = "atendimento"))]
+#[cfg(not(any(feature = "atendimento", feature = "tecnico")))]
 const SENTIDO: &str = "incoming";
 #[cfg(feature = "atendimento")]
 const SENTIDO: &str = "outgoing";
+/// Qualquer outro valor vale para os dois sentidos (config::is_incoming_only/is_outgoing_only).
+#[cfg(feature = "tecnico")]
+const SENTIDO: &str = "both";
 
-/// Um sentido só, não instala, sem conta e sem agenda.
+/// Sentido da edição, não instala, sem conta e sem agenda.
 const FIXAS: &[(&str, &str)] = &[
     ("conn-type", SENTIDO),
     ("disable-installation", "Y"),
@@ -53,7 +63,8 @@ const EMBUTIDAS: &[(&str, &str)] = &[
 ];
 
 pub fn aplicar() {
-    *config::APP_NAME.write().unwrap() = NOME.to_owned();
+    // black_box: mantém o nome inteiro no binário, onde a compilação confere a edição.
+    *config::APP_NAME.write().unwrap() = std::hint::black_box(NOME).to_owned();
     for (mapa, valores) in [
         (&*config::HARD_SETTINGS, FIXAS),
         (&*config::OVERWRITE_SETTINGS, TRAVADAS),
@@ -84,9 +95,10 @@ pub const AVISO_BLOQUEADO: &str =
 
 static LIBERADO: AtomicBool = AtomicBool::new(false);
 
-/// Só a edição do cliente pede código: a de quem atende não recebe conexão.
+/// Só a edição do cliente pede código: a de quem atende não recebe conexão, e o técnico
+/// passa o ID e a senha a um colega.
 pub fn exige_codigo() -> bool {
-    cfg!(not(feature = "atendimento"))
+    cfg!(not(any(feature = "atendimento", feature = "tecnico")))
 }
 
 pub fn bloqueado() -> bool {

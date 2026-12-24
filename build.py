@@ -336,6 +336,9 @@ def get_features(args):
     if osx:
         if args.screencapturekit:
             features.append('screencapturekit')
+    # Edição da Fleetplan (src/fleetplan.rs); vazio = a do cliente.
+    if os.environ.get('FLEETPLAN_EDICAO'):
+        features.append(os.environ['FLEETPLAN_EDICAO'])
     print("features:", features)
     return features
 

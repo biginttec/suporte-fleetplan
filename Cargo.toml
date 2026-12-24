@@ -29,6 +29,8 @@ flutter = ["flutter_rust_bridge"]
 default = ["use_dasp"]
 # Edição de quem atende (Fleetplan Atendimento): só conecta. Sem ela, é a do cliente.
 atendimento = []
+# Edição dos técnicos (Fleetplan Técnico): conecta e recebe conexão, sem código.
+tecnico = []
 hwcodec = ["scrap/hwcodec"]
 vram = ["scrap/vram"]
 mediacodec = ["scrap/mediacodec"]

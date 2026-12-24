@@ -6,7 +6,7 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
 
-final bool _exigeCodigo =
+final bool fleetplanExigeCodigo =
     bind.mainGetCommonSync(key: 'fleetplan-exige-codigo') == 'Y';
 final RxBool _liberado =
     (bind.mainGetCommonSync(key: 'fleetplan-bloqueado') != 'Y').obs;
@@ -14,7 +14,7 @@ final RxBool _liberado =
 /// Lê o Rx antes de tudo: dentro de um Obx, é o que o faz redesenhar.
 bool fleetplanBloqueado() {
   final liberado = _liberado.value;
-  return _exigeCodigo && !liberado;
+  return fleetplanExigeCodigo && !liberado;
 }
 
 const _evento = 'fleetplan-liberar';

@@ -17,6 +17,10 @@ completo da versão distribuída.
 - Edição **Fleetplan Atendimento** (feature `atendimento`), para a equipe da Fleetplan: só conecta,
   com nome, configuração e ícone próprios. Linux de 64 bits, `.github/workflows/fleetplan-atendimento-linux.yml`.
 
+- Edição **Fleetplan Técnico** (feature `tecnico`), para os técnicos do suporte: atende clientes e
+  também recebe conexão, com o ID e a senha temporária, sem código de atendimento. Windows de 64
+  bits, na mesma rotina do Suporte Fleetplan (`Fleetplan-Tecnico-windows`).
+
 ## Compilar
 
 Actions › Suporte Fleetplan (Windows) › Run workflow, na branch `fleetplan`. O programa sai em
