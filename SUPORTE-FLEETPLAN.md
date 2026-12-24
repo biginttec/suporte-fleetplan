@@ -21,6 +21,10 @@ completo da versão distribuída.
   também recebe conexão, com o ID e a senha temporária, sem código de atendimento. Windows de 64
   bits, na mesma rotina do Suporte Fleetplan (`Fleetplan-Tecnico-windows`).
 
+- **Fleetplan Atendimento para Android** (feature `atendimento`, `flutter/android/`): só conecta, sem os
+  serviços e permissões de ver ou controlar a tela do aparelho. `.github/workflows/fleetplan-atendimento-android.yml`.
+  A chave de assinatura fica fora do repositório.
+
 ## Compilar
 
 Actions › Suporte Fleetplan (Windows) › Run workflow, na branch `fleetplan`. O programa sai em

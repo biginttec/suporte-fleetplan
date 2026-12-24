@@ -1,0 +1,180 @@
+name: Fleetplan Atendimento (Android)
+
+# Compila o APK de quem atende (só conecta) para Android de 64 bits (arm64). A cada push na branch fleetplan ou em Run workflow.
+# Passos do flutter-build.yml da versão 1.5.5; ao trocar de versão, refazer.
+# Assinatura: secrets ANDROID_CHAVE (keystore em base64) e ANDROID_CHAVE_SENHA. Sem eles sai o APK de TESTE, com chave
+# descartável: serve para experimentar, mas não atualiza por cima de outro.
+on:
+  workflow_dispatch:
+  push:
+    branches: [fleetplan]
+    paths-ignore:
+      - '**.md'
+      - 'res/atendimento/**'
+      - 'flutter/windows/**'
+      - 'flutter/linux/**'
+      - '.github/workflows/suporte-fleetplan.yml'
+      - '.github/workflows/fleetplan-atendimento-linux.yml'
+
+concurrency:
+  group: fleetplan-atendimento-android
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.24.5"
+  RUST_VERSION: "1.75"
+  CARGO_NDK_VERSION: "3.1.2"
+  NDK_VERSION: "r28c"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  ALVO: aarch64-linux-android
+  JNI: flutter/android/app/src/main/jniLibs/arm64-v8a
+
+jobs:
+  bridge:
+    uses: ./.github/workflows/bridge.yml
+    with:
+      use-cache: false
+
+  android:
+    name: Android 64 bits
+    needs: [bridge]
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash -o pipefail -c "bash -eo pipefail {0} 2>&1 | tee /tmp/passo.log"
+    steps:
+      - name: Liberar espaço
+        run: sudo rm -rf /opt/ghc /usr/share/dotnet
+
+      - name: Dependências
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y build-essential clang cmake curl gcc-multilib g++-multilib git libclang-dev libc6-dev \
+            llvm-dev nasm ninja-build openjdk-17-jdk-headless pkg-config
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: "stable"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: Pacotes do Flutter
+        run: |
+          raiz="$(dirname "$(dirname "$(which flutter)")")"
+          git -C "$raiz" apply "$GITHUB_WORKSPACE/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff"
+          cd flutter && flutter pub get --enforce-lockfile
+
+      - uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779 # v1
+        id: ndk
+        with:
+          ndk-version: ${{ env.NDK_VERSION }}
+          add-to-path: true
+
+      - uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: /opt/artifacts/vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+
+      - name: Bibliotecas do vcpkg
+        env:
+          VCPKG_BINARY_SOURCES: clear
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          if ! ./flutter/build_android_deps.sh arm64-v8a; then
+            find "$VCPKG_ROOT/" -name "*.log" | while read -r l; do echo "== $l"; tail -n 60 "$l"; done
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: aarch64-linux-android
+          components: "rustfmt"
+
+      # Mesmo comando do flutter/ndk_arm64.sh, com a edição de quem atende.
+      - name: Compilar o núcleo
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          cargo install cargo-ndk --version "$CARGO_NDK_VERSION" --locked
+          cargo ndk --platform 21 --target "$ALVO" build --locked --release --features flutter,hwcodec,atendimento
+          mkdir -p "$JNI"
+          cp "target/$ALVO/release/liblibrustdesk.so" "$JNI/librustdesk.so"
+          cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$ALVO/libc++_shared.so" "$JNI/"
+          # Tem de ser a edição de quem atende: o nome sai de src/fleetplan.rs.
+          grep -qa 'Fleetplan-Atendimento' "$JNI/librustdesk.so"
+
+      - name: Preparar a assinatura
+        id: assinatura
+        env:
+          CHAVE: ${{ secrets.ANDROID_CHAVE }}
+          SENHA: ${{ secrets.ANDROID_CHAVE_SENHA }}
+        run: |
+          cd flutter/android
+          if [ -n "$CHAVE" ] && [ -n "$SENHA" ]; then
+            printf '%s' "$CHAVE" | base64 -d > "$RUNNER_TEMP/fleetplan.p12"
+            {
+              echo "storeFile=$RUNNER_TEMP/fleetplan.p12"
+              echo "storePassword=$SENHA"
+              echo "keyPassword=$SENHA"
+              echo "keyAlias=fleetplan"
+            } > key.properties
+            echo "sufixo=" >> "$GITHUB_OUTPUT"
+          else
+            sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/' app/build.gradle
+            grep -q 'signingConfig signingConfigs.debug' app/build.gradle
+            echo "sufixo=-teste" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Montar o APK
+        env:
+          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+        run: |
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sed -i 's/org.gradle.jvmargs=-Xmx1024M/org.gradle.jvmargs=-Xmx2g/' flutter/android/gradle.properties
+          cd flutter
+          flutter build apk --release --target-platform android-arm64 --split-per-abi
+
+      - name: Conferir o APK
+        env:
+          SUFIXO: ${{ steps.assinatura.outputs.sufixo }}
+        run: |
+          mkdir -p saida
+          apk="saida/Fleetplan-Atendimento$SUFIXO.apk"
+          mv flutter/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$apk"
+          ferramentas="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          "$ferramentas/apksigner" verify --print-certs "$apk"
+          "$ferramentas/aapt" dump badging "$apk" | tee /tmp/apk.txt | grep -E "^package|^application-label:|^sdkVersion|^targetSdk|uses-permission"
+          grep -q "name='br.com.fleetplan.atendimento'" /tmp/apk.txt
+          # Só conecta: nada que permita ver ou controlar a tela deste aparelho.
+          if "$ferramentas/aapt" dump xmltree "$apk" AndroidManifest.xml | grep -E 'BIND_ACCESSIBILITY_SERVICE|MEDIA_PROJECTION|SYSTEM_ALERT_WINDOW|BOOT_COMPLETED'; then exit 1; fi
+          cd saida && sha256sum *.apk | tee SHA256.txt && ls -l
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Fleetplan-Atendimento-android${{ steps.assinatura.outputs.sufixo }}
+          path: saida
+          if-no-files-found: error
+
+      # O log completo exige login; o resumo do erro aparece na página da execução.
+      - name: Resumo do erro
+        if: failure()
+        shell: bash
+        run: |
+          mostrar() { local t; t="$(cat)"; [ -z "$t" ] || { t="${t//'%'/%25}"; t="${t//$'\r'/}"; echo "::error title=$1::${t//$'\n'/%0A}"; }; }
+          grep -aE -A6 '^(error|E:)|error:|Error:|What went wrong' /tmp/passo.log | head -c 3500 | mostrar "Erros" || true
+          tail -n 40 /tmp/passo.log | tail -c 3500 | mostrar "Fim do log"
