@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [fleetplan]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'flutter/android/**', '.github/workflows/fleetplan-atendimento-android.yml']
 
 concurrency:
   group: fleetplan-atendimento-linux

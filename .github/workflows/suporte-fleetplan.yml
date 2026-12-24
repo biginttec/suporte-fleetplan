@@ -13,7 +13,7 @@ on:
         options: [dev, producao]
   push:
     branches: [fleetplan]
-    paths-ignore: ['**.md', 'res/atendimento/**', '.github/workflows/fleetplan-atendimento-linux.yml']
+    paths-ignore: ['**.md', 'res/atendimento/**', '.github/workflows/fleetplan-atendimento-linux.yml', 'flutter/android/**', '.github/workflows/fleetplan-atendimento-android.yml']
 
 concurrency:
   group: suporte-fleetplan
